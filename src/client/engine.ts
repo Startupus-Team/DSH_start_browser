@@ -102,7 +102,9 @@ const WORKSPACE_KEY = 'startapus-browser'
  * с сессией человека. Ядро при этом не меняем.
  */
 const AGENT_WORKSPACE_KEY = `${WORKSPACE_KEY}:agent`
-/** Очередь: сколько вкладок агент попросил открыть. */
+/** Очередь адресов, которые агент попросил открыть: по ним и помечаем вкладку. */
+const pendingAgentUrls: Array<{ url: string; at: number }> = []
+/** Сколько вкладок агент попросил открыть (запасной признак, если адрес пуст). */
 let pendingAgentProfiles = 0
 const AGENT_TABS_KEY = 'startapus-agent-tabs'
 
@@ -778,13 +780,22 @@ async function ensureSession(tabId: string, initialUrl: string, host: HTMLElemen
   if (existing !== undefined) return existing
   const inFlight = pending.get(tabId)
   if (inFlight !== undefined) return inFlight
-  // Первая новая вкладка после команды агента — агентская; профиль помним между
-  // перезагрузками панели, чтобы сессия не «перетекала» в общую.
+  // Профиль: помним за вкладкой, а новую помечаем по адресу, который попросил агент.
   const known = agentTabs()[tabId] === true
-  const profile: 'agent' | 'human' = known || pendingAgentProfiles > 0 ? 'agent' : 'human'
+  const now = Date.now()
+  const matchIndex = pendingAgentUrls.findIndex((entry) => now - entry.at < 60000
+    && (entry.url === '' || entry.url === initialUrl || initialUrl.startsWith(entry.url)))
+  const byUrl = matchIndex >= 0
+
+  if (byUrl) pendingAgentUrls.splice(matchIndex, 1)
+
+  const profile: 'agent' | 'human' = known || byUrl ? 'agent' : 'human'
+
   if (profile === 'agent' && !known) {
-    pendingAgentProfiles = Math.max(0, pendingAgentProfiles - 1)
     rememberAgentTab(tabId)
+  } else if (profile === 'human' && pendingAgentProfiles > 0) {
+    // Адрес не совпал, но команда была: не теряем отметку совсем.
+    pendingAgentProfiles = Math.max(0, pendingAgentProfiles - 1)
   }
   const creation = createSession(tabId, initialUrl, host, profile).finally(() => pending.delete(tabId))
   pending.set(tabId, creation)
@@ -1713,6 +1724,7 @@ export function startEngine(): () => void {
         } else if (command.kind === 'new_tab') {
           const target = String(command.args.url ?? '')
           pendingAgentProfiles += 1
+          pendingAgentUrls.push({ url: target, at: Date.now() })
           // Prefer the pane's bound actions: a controller-level open can create a
           // tab that the kernel never activates (no session binding).
           const viaPane = openTabRequested === null ? false : openTabRequested(target)
