@@ -67,6 +67,10 @@ interface Session {
   hidden: boolean
   /** Page zoom factor of this tab (1 = 100%); the toolbar shows it. */
   zoom: number
+  /** Чья это сессия: агентская партиция или общая с человеком. */
+  profile: 'agent' | 'human'
+  /** Партиция ядра, выданная под эту вкладку (для диагностики). */
+  partition: string
 }
 
 export interface EngineState {
@@ -84,12 +88,22 @@ export interface EngineState {
   lastLoadError: { code: number; description: string; url: string; at: number } | null
   /** Current page zoom of the active tab, 1 = 100%. */
   zoom: number
+  /** Вкладки с их профилем и партицией (для диагностики изоляции). */
+  profiles: Array<{ tabId: string; profile: 'agent' | 'human'; partition: string }>
 }
 
 // Injected by build.mjs; guarded so standalone tests of this module still load.
 const CLIENT_REV = typeof __BUILD_REV__ === 'string' ? __BUILD_REV__ : 'dev'
 
 const WORKSPACE_KEY = 'startapus-browser'
+/**
+ * Отдельный workspace для вкладок, открытых агентом: ядро выдаёт свою партицию
+ * на каждый workspace, поэтому cookie и localStorage агента не смешиваются
+ * с сессией человека. Ядро при этом не меняем.
+ */
+const AGENT_WORKSPACE_KEY = `${WORKSPACE_KEY}:agent`
+/** Очередь: сколько вкладок агент попросил открыть. */
+let pendingAgentProfiles = 0
 /** Guests are expensive: keep the pool small and drop idle pages. */
 const MAX_SESSIONS = 6
 const SESSION_IDLE_MS = 15 * 60 * 1000
@@ -223,6 +237,11 @@ export function engineState(): EngineState {
     lastLoadError: lastLoadError === null ? null : { ...lastLoadError },
     zoom: activeTabId === null ? 1 : (sessions.get(activeTabId)?.zoom ?? 1),
     panes: [...paneState.entries()].map(([tabId, state]) => ({ tabId, url: state.url, visible: state.visible })),
+    profiles: [...sessions.values()].map((session) => ({
+      tabId: session.tabId,
+      profile: session.profile,
+      partition: session.partition,
+    })),
   }
 }
 
@@ -739,13 +758,16 @@ async function ensureSession(tabId: string, initialUrl: string, host: HTMLElemen
   if (existing !== undefined) return existing
   const inFlight = pending.get(tabId)
   if (inFlight !== undefined) return inFlight
-  const creation = createSession(tabId, initialUrl, host).finally(() => pending.delete(tabId))
+  // Первая же новая вкладка после команды агента — агентская.
+  const profile: 'agent' | 'human' = pendingAgentProfiles > 0 ? 'agent' : 'human'
+  if (profile === 'agent') pendingAgentProfiles -= 1
+  const creation = createSession(tabId, initialUrl, host, profile).finally(() => pending.delete(tabId))
   pending.set(tabId, creation)
   return creation
 }
 
 /** Actual guest creation; `ensureSession` de-duplicates concurrent calls. */
-async function createSession(tabId: string, initialUrl: string, host: HTMLElement | null): Promise<Session | null> {
+async function createSession(tabId: string, initialUrl: string, host: HTMLElement | null, profile: 'agent' | 'human' = 'human'): Promise<Session | null> {
 
   // Reclaim the least recently used page before the pool grows.
   const evict = pickSessionToEvict([...sessions.values()], MAX_SESSIONS)
@@ -787,6 +809,8 @@ async function createSession(tabId: string, initialUrl: string, host: HTMLElemen
     colorScheme: null,
     hidden: false,
     zoom: 1,
+    profile,
+    partition: '',
   }
   sessions.set(tabId, session)
   notify()
@@ -794,10 +818,11 @@ async function createSession(tabId: string, initialUrl: string, host: HTMLElemen
   try {
     counters.acquires += 1
     setStatus('запрос резервации guest…')
-    const reservation = await bridge.acquire(WORKSPACE_KEY)
-    void note('lease:acquire', { tabId, lease: reservation.lease.slice(0, 12) })
+    const reservation = await bridge.acquire(profile === 'agent' ? AGENT_WORKSPACE_KEY : WORKSPACE_KEY)
+    void note('lease:acquire', { tabId, lease: reservation.lease.slice(0, 12), profile, partition: reservation.partition })
     session.lease = reservation.lease
-    setStatus(`резервация ok · partition ${reservation.partition}`)
+    session.partition = reservation.partition
+    setStatus(`резервация ok · ${profile === 'agent' ? 'агент' : 'общая'} · partition ${reservation.partition}`)
     void report(base ?? (await probe()) ?? '', {}).catch(() => undefined)
 
     const created = document.createElement('webview') as GuestElement
@@ -1255,8 +1280,14 @@ function releaseLease(session: Session): void {
 }
 
 /** Tabs the engine knows about. */
-export function listSessions(): Array<{ tabId: string; url: string; title: string }> {
-  return [...sessions.values()].map((session) => ({ tabId: session.tabId, url: session.url, title: session.title }))
+export function listSessions(): Array<{ tabId: string; url: string; title: string; profile: string; partition: string }> {
+  return [...sessions.values()].map((session) => ({
+    tabId: session.tabId,
+    url: session.url,
+    title: session.title,
+    profile: session.profile,
+    partition: session.partition,
+  }))
 }
 
 /** Execute code in the active guest. */
@@ -1656,6 +1687,7 @@ export function startEngine(): () => void {
             : 'закрыть вкладку не удалось: нет такой сессии')
         } else if (command.kind === 'new_tab') {
           const target = String(command.args.url ?? '')
+          pendingAgentProfiles += 1
           // Prefer the pane's bound actions: a controller-level open can create a
           // tab that the kernel never activates (no session binding).
           const viaPane = openTabRequested === null ? false : openTabRequested(target)

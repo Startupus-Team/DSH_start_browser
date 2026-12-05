@@ -89,7 +89,7 @@ interface ClientState {
   panelError: { message: string; at: number } | null
   closeTabResult: { closed: boolean; via: string; at: number } | null
   guestState: Record<string, unknown> | null
-  sessions: Array<{ tabId: string; url: string; title: string }>
+  sessions: Array<{ tabId: string; url: string; title: string; profile?: string; partition?: string }>
   engineActive: string | null
   focusTabResult: { tabId: string; focused: boolean; at: number } | null
   panels: number | null
@@ -1191,16 +1191,6 @@ async function handleRoute(req: unknown, res: unknown): Promise<void> {
       if (typeof body.stage === 'string') client.stage = body.stage
       if (typeof body.status === 'string') client.panelStatus = body.status
       if (typeof body.hasGuest === 'boolean') client.hasGuest = body.hasGuest
-      if (Array.isArray(body.sessions)) {
-        client.sessions = (body.sessions as Array<{ tabId?: unknown; url?: unknown; title?: unknown }>)
-          .filter((row) => typeof row?.tabId === 'string')
-          .slice(0, 32)
-          .map((row) => ({
-            tabId: String(row.tabId),
-            url: typeof row.url === 'string' ? row.url : '',
-            title: typeof row.title === 'string' ? row.title : '',
-          }))
-      }
       if (typeof body.activeTab === 'string' && body.activeTab !== '') client.engineActive = body.activeTab
       if (typeof body.focusTabResult === 'object' && body.focusTabResult !== null) {
         const result = body.focusTabResult as { tabId?: string; focused?: boolean }
@@ -1251,6 +1241,18 @@ async function handleRoute(req: unknown, res: unknown): Promise<void> {
         client.lastNavAttempt = body.lastNavAttempt as Record<string, unknown>
       }
       if (Array.isArray(body.panes)) client.panes = (body.panes as unknown[]).filter((row) => typeof row === 'string').slice(0, 32) as string[]
+      if (Array.isArray(body.sessions)) {
+        client.sessions = (body.sessions as Array<Record<string, unknown>>)
+          .filter((row) => typeof row?.tabId === 'string')
+          .slice(0, 32)
+          .map((row) => ({
+            tabId: String(row.tabId),
+            url: typeof row.url === 'string' ? row.url : '',
+            title: typeof row.title === 'string' ? row.title : '',
+            profile: typeof row.profile === 'string' ? row.profile : undefined,
+            partition: typeof row.partition === 'string' ? row.partition : undefined,
+          }))
+      }
       if (body.control === 'agent' || body.control === 'human' || body.control === null) {
         client.control = body.control as 'agent' | 'human' | null
       }
@@ -1944,7 +1946,7 @@ async function applyColorScheme(mode: string, tabId: string): Promise<Record<str
         return {
           activeTab: client.engineActive,
           count: client.sessions.length,
-          tabs: client.sessions.map((row) => ({ tabId: row.tabId, url: row.url, title: row.title })),
+          tabs: client.sessions.map((row) => ({ tabId: row.tabId, url: row.url, title: row.title, profile: row.profile ?? 'human', partition: row.partition ?? '' })),
         }
       },
     },
@@ -1976,7 +1978,7 @@ async function applyColorScheme(mode: string, tabId: string): Promise<Record<str
         targetTab: client.engineActive,
         // Which tab a command without tabId lands on, and what else is open: pass tabId when it matters.
         activeTab: client.engineActive,
-        tabs: client.sessions.map((row) => ({ tabId: row.tabId, url: row.url, title: row.title })),
+        tabs: client.sessions.map((row) => ({ tabId: row.tabId, url: row.url, title: row.title, profile: row.profile ?? 'human', partition: row.partition ?? '' })),
         captureError: client.captureError,
         counters: client.counters,
       }),
