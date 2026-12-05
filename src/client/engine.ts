@@ -104,6 +104,26 @@ const WORKSPACE_KEY = 'startapus-browser'
 const AGENT_WORKSPACE_KEY = `${WORKSPACE_KEY}:agent`
 /** Очередь: сколько вкладок агент попросил открыть. */
 let pendingAgentProfiles = 0
+const AGENT_TABS_KEY = 'startapus-agent-tabs'
+
+function agentTabs(): Record<string, true> {
+  try {
+    const raw = window.sessionStorage.getItem(AGENT_TABS_KEY)
+    return raw === null ? {} : (JSON.parse(raw) as Record<string, true>)
+  } catch {
+    return {}
+  }
+}
+
+function rememberAgentTab(tabId: string): void {
+  try {
+    const map = agentTabs()
+    map[tabId] = true
+    window.sessionStorage.setItem(AGENT_TABS_KEY, JSON.stringify(map))
+  } catch {
+    // sessionStorage может быть недоступен — тогда профиль живёт до перезагрузки панели
+  }
+}
 /** Guests are expensive: keep the pool small and drop idle pages. */
 const MAX_SESSIONS = 6
 const SESSION_IDLE_MS = 15 * 60 * 1000
@@ -758,9 +778,14 @@ async function ensureSession(tabId: string, initialUrl: string, host: HTMLElemen
   if (existing !== undefined) return existing
   const inFlight = pending.get(tabId)
   if (inFlight !== undefined) return inFlight
-  // Первая же новая вкладка после команды агента — агентская.
-  const profile: 'agent' | 'human' = pendingAgentProfiles > 0 ? 'agent' : 'human'
-  if (profile === 'agent') pendingAgentProfiles -= 1
+  // Первая новая вкладка после команды агента — агентская; профиль помним между
+  // перезагрузками панели, чтобы сессия не «перетекала» в общую.
+  const known = agentTabs()[tabId] === true
+  const profile: 'agent' | 'human' = known || pendingAgentProfiles > 0 ? 'agent' : 'human'
+  if (profile === 'agent' && !known) {
+    pendingAgentProfiles = Math.max(0, pendingAgentProfiles - 1)
+    rememberAgentTab(tabId)
+  }
   const creation = createSession(tabId, initialUrl, host, profile).finally(() => pending.delete(tabId))
   pending.set(tabId, creation)
   return creation
