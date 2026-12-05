@@ -1,0 +1,9 @@
+{
+  "enforce": false,
+  "files": {
+    ".agents/lipi/README.md": "561d158743f22dff89eb89f4d17f1bde37d861b7bae648e549678150c07410e3",
+    ".agents/lipi/documentation.md": "86aa0edb41a375547c058fbe5af3fe1b58f9ba3a4c0654acfb9040457d745a37",
+    ".agents/lipi/workflow.md": "9df6d025d289990ed623a7cba5dd03c41d9e9512b9ed1fc19005fc76b52ad793"
+  },
+  "lipi": "1.4.3"
+}

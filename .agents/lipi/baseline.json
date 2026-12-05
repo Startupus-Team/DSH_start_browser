@@ -1,0 +1,215 @@
+{
+  "entries": [
+    {
+      "code": "D1",
+      "count": 1,
+      "file": "docs/reference/compliance-snapshot.md",
+      "subject": "startapus-browser-tz.md"
+    },
+    {
+      "code": "D1",
+      "count": 1,
+      "file": "docs/reference/compliance-snapshot.md",
+      "subject": "startapus-browser/docs/architecture-v2.md"
+    },
+    {
+      "code": "D1",
+      "count": 1,
+      "file": "docs/reference/tz-snapshot.md",
+      "subject": "startapus-browser/docs/architecture-v2.md"
+    },
+    {
+      "code": "D1",
+      "count": 2,
+      "file": "docs/reference/tz-snapshot.md",
+      "subject": "startapus-browser/docs/claude-browser-notes.md"
+    },
+    {
+      "code": "D3",
+      "count": 1,
+      "file": "docs/council/qa-expert.md",
+      "subject": ""
+    },
+    {
+      "code": "D3",
+      "count": 1,
+      "file": "docs/council/review-product-expert.md",
+      "subject": ""
+    },
+    {
+      "code": "D3",
+      "count": 1,
+      "file": "docs/council/security-expert.md",
+      "subject": ""
+    },
+    {
+      "code": "D3",
+      "count": 1,
+      "file": "docs/reference/tz-snapshot.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/adr-001-owner-decisions.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/architecture-audit.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/architecture-v2.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/architecture-v3.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/audit-2026-10-28.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/browser-profiles.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/browser-spec.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/claude-browser-notes.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/claude-reference-analysis.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/council-consensus.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/council/platform-expert.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/council/qa-expert.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/council/review-product-expert.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/council/security-expert.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/incidents.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/kernel-request.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/live-acceptance.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/marketplaces.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/plan-v3.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/plan.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/publishing.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/reference/README.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/reference/compliance-snapshot.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/reference/tz-snapshot.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/release.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/tool-audit.md",
+      "subject": ""
+    },
+    {
+      "code": "D4",
+      "count": 1,
+      "file": "docs/tools.md",
+      "subject": ""
+    }
+  ],
+  "schema": 1
+}
