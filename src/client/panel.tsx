@@ -61,6 +61,8 @@ const STYLES = `
 .dsh-startapus-browser-zoom:hover { background:color-mix(in srgb, currentColor 10%, transparent); }
 .dsh-startapus-browser-address { flex:1; min-width:0; height:26px; padding:0 8px; border:1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius:6px; background:transparent; color:inherit; font:inherit; outline:none; }
 .dsh-startapus-browser-status { padding:4px 10px 8px; opacity:0.72; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dsh-startapus-browser-profile { padding:1px 6px; border-radius:999px; background:color-mix(in srgb, #fff 14%, transparent); font-weight:600; }
+.dsh-startapus-browser-profile.is-agent { background:color-mix(in srgb, #e0782f 40%, transparent); }
 .dsh-startapus-browser-host { flex:1; min-height:0; }
 .dsh-startapus-browser-tasksBtn { width:auto; padding:0 8px; font-size:11px; }
 .dsh-startapus-browser-tasks { position:absolute; top:34px; left:8px; right:8px; max-height:60%; overflow:auto; z-index:7; display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:8px; background:color-mix(in srgb, #111 92%, white 8%); box-shadow:0 6px 24px rgba(0,0,0,0.4); font-size:11px; }
@@ -457,7 +459,23 @@ function PanelChrome(props: PanelProps): React.ReactNode {
         </div>
       )}
       <div ref={hostRef} className="dsh-startapus-browser-host" />
-      <div className="dsh-startapus-browser-status">{snapshot.status}</div>
+      {(() => {
+        // Чья сессия у активной вкладки: агент живёт в своей партиции.
+        const active = snapshot.activeTab
+        const row = snapshot.profiles?.find((entry) => entry.tabId === active)
+        if (row === undefined) return null
+        const agent = row.profile === 'agent'
+
+        return (
+          <div className="dsh-startapus-browser-status" title={row.partition === '' ? '' : `partition ${row.partition}`}>
+            <span className={`dsh-startapus-browser-profile${agent ? ' is-agent' : ''}`}>
+              {agent ? 'сессия агента' : 'моя сессия'}
+            </span>
+            {' · '}
+            {snapshot.status}
+          </div>
+        )
+      })()}
     </div>
   )
 }
